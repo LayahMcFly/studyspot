@@ -36,7 +36,10 @@ export default function Feed() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Feed</h1>
-        <Link href="/notes/new" className="rounded-lg bg-indigo-600 px-4 py-2 text-white">New post</Link>
+        <div className="flex gap-2">
+          <Link href="/messages" className="rounded-lg border px-4 py-2">Chat</Link>
+          <Link href="/notes/new" className="rounded-lg bg-indigo-600 px-4 py-2 text-white">New post</Link>
+        </div>
       </div>
       <input aria-label="Search" placeholder="Search titles" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded border p-2" />
       <div className="flex flex-wrap gap-2">
@@ -46,11 +49,13 @@ export default function Feed() {
         ))}
       </div>
       {posts.map((p) => (
-        <article key={p.id} className="rounded border bg-white p-4">
-          <p className="text-xs uppercase text-stone-500">{p.type} · {p.subject} · @{p.profiles?.username ?? 'unknown'}</p>
-          <h2 className="text-lg font-semibold">{p.title}</h2>
-          <p className="line-clamp-3 whitespace-pre-wrap text-stone-700">{p.body}</p>
-        </article>
+        <Link key={p.id} href={`/post/${p.id}`} className="block">
+          <article className="rounded border bg-white p-4 hover:border-indigo-400">
+            <p className="text-xs uppercase text-stone-500">{p.type} - {p.subject} - @{p.profiles?.username ?? 'unknown'}</p>
+            <h2 className="text-lg font-semibold">{p.title}</h2>
+            <p className="line-clamp-3 whitespace-pre-wrap text-stone-700">{p.body}</p>
+          </article>
+        </Link>
       ))}
       {posts.length === 0 && <p className="text-stone-500">No posts yet. Be the first!</p>}
     </div>
