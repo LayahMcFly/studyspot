@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { classifyUrl } from '@/lib/resources';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { useToast } from '@/components/Toast';
 
 export interface ResourceRow {
   id: string;
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export default function ResourceList({ items, userId = null, onDeleted }: Props) {
+  const toast = useToast();
   const [msg, setMsg] = useState('');
   const [target, setTarget] = useState<ResourceRow | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -44,6 +46,7 @@ export default function ResourceList({ items, userId = null, onDeleted }: Props)
     if (target.storage_path) await supabase.storage.from('pdfs').remove([target.storage_path]);
     setDeleting(false);
     setTarget(null);
+    toast('Resource deleted.');
     onDeleted?.();
   }
 

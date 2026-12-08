@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { classifyUrl, safeFileName, validatePdf } from '@/lib/resources';
+import { useToast } from '@/components/Toast';
 
 export default function ResourceAttach({ postId, userId, onAdded }: { postId: string; userId: string; onAdded: () => void }) {
+  const toast = useToast();
   const [msg, setMsg] = useState('');
 
   async function addLink(e: React.FormEvent<HTMLFormElement>) {
@@ -20,15 +22,17 @@ export default function ResourceAttach({ postId, userId, onAdded }: { postId: st
       title: String(f.get('title')) || c.url,
       url: c.url,
     });
-    setMsg(error ? error.message : 'Added!');
+    setMsg(error ? error.message : '');
     if (!error) {
+      toast('Resource added!');
       form.reset();
       onAdded();
     }
   }
 
   async function addPdf(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
     const problem = validatePdf(file);
     if (problem) return setMsg(problem);
@@ -42,8 +46,12 @@ export default function ResourceAttach({ postId, userId, onAdded }: { postId: st
       title: file.name,
       storage_path: path,
     });
-    setMsg(error ? error.message : 'PDF uploaded!');
-    if (!error) onAdded();
+    setMsg(error ? error.message : '');
+    if (!error) {
+      toast('PDF uploaded!');
+      input.value = '';
+      onAdded();
+    }
   }
 
   return (

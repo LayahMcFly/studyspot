@@ -8,6 +8,7 @@ import ResourceAttach from '@/components/ResourceAttach';
 import ResourceList, { ResourceRow } from '@/components/ResourceList';
 import MathText from '@/components/MathText';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { useToast } from '@/components/Toast';
 
 interface Post { id: string; author_id: string; type: string; subject: string; title: string; body: string; profiles: { username: string } | null }
 interface Answer { id: string; author_id: string; body: string; is_accepted: boolean; accepted_at: string | null; profiles: { username: string } | null }
@@ -23,6 +24,7 @@ function daysLeft(acceptedAt: string | null): number {
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const toast = useToast();
   const [me, setMe] = useState<string | null>(null);
   const [post, setPost] = useState<Post | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -73,6 +75,7 @@ export default function PostPage() {
     if (!body) return;
     const { error } = await supabase.from('answers').insert({ post_id: id, author_id: me, body });
     if (error) return setMsg(error.message);
+    toast(post?.type === 'question' ? 'Answer posted!' : 'Comment posted!');
     form.reset();
     load();
   }
@@ -81,6 +84,7 @@ export default function PostPage() {
     setMsg('');
     const { error } = await supabase.rpc('accept_answer', { answer_id: answerId });
     if (error) setMsg(error.message);
+    else toast('Answer accepted!');
     load();
   }
 
@@ -88,6 +92,7 @@ export default function PostPage() {
     setMsg('');
     const { error } = await supabase.rpc('unaccept_answer', { answer_id: answerId });
     if (error) setMsg(error.message);
+    else toast('Accepted answer undone.');
     load();
   }
 
@@ -98,6 +103,7 @@ export default function PostPage() {
     setDeleting(false);
     setConfirmOpen(false);
     if (error) return setMsg(`Could not delete: ${error.message}`);
+    toast('Post deleted.');
     router.push('/feed');
     router.refresh();
   }
@@ -110,6 +116,7 @@ export default function PostPage() {
     setDeletingAnswer(false);
     setAnswerToDelete(null);
     if (error) setMsg(`Could not delete: ${error.message}`);
+    else toast(post?.type === 'question' ? 'Answer deleted.' : 'Comment deleted.');
     load();
   }
 

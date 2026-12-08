@@ -8,6 +8,7 @@ import MathText from '@/components/MathText';
 import GraphView from '@/components/GraphView';
 import PeriodicTable from '@/components/PeriodicTable';
 import ElementCard from '@/components/ElementCard';
+import { useToast } from '@/components/Toast';
 
 const SUBJECTS = ['math', 'science', 'english', 'history', 'cs', 'languages', 'other'];
 
@@ -37,6 +38,7 @@ const EXAMPLES: { label: string; expr: string; xmin: string; xmax: string }[] = 
 
 export default function NewPost() {
   const router = useRouter();
+  const toast = useToast();
   const [msg, setMsg] = useState('');
   const [subject, setSubject] = useState('math');
   const [body, setBody] = useState('');
@@ -80,6 +82,7 @@ export default function NewPost() {
       visibility: String(f.get('visibility')),
     }).select('id').single();
     if (error) return setMsg(error.message);
+    toast('Post published!');
     setMsg('Posted! Opening your post...');
     router.push(created?.id ? `/post/${created.id}` : '/feed');
   }
