@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import ResourceAttach from '@/components/ResourceAttach';
 import ResourceList, { ResourceRow } from '@/components/ResourceList';
@@ -19,6 +20,7 @@ function daysLeft(acceptedAt: string | null): number {
 
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const [me, setMe] = useState<string | null>(null);
   const [post, setPost] = useState<Post | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -83,20 +85,33 @@ export default function PostPage() {
     load();
   }
 
+  async function deletePost() {
+    if (!window.confirm('Delete this post? This also removes its answers, comments and attachments, and cannot be undone.')) return;
+    setMsg('');
+    const { error } = await supabase.from('posts').delete().eq('id', id);
+    if (error) return setMsg(`Could not delete: ${error.message}`);
+    router.push('/feed');
+    router.refresh();
+  }
+
   if (!post) return <p>Loading...</p>;
   const isQuestion = post.type === 'question';
 
   return (
     <div className="space-y-5">
+      <Link href="/feed" className="text-sm text-indigo-600 underline">&larr; Back to feed</Link>
       <header>
         <p className="text-xs uppercase text-stone-500">{post.type} · {post.subject} · @{post.profiles?.username ?? 'unknown'}</p>
         <h1 className="text-2xl font-bold">{post.title}</h1>
         <p className="mt-2 whitespace-pre-wrap">{post.body}</p>
       </header>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button onClick={() => toggle('post_likes', liked)} className="rounded border px-3 py-1">{liked ? 'Unlike' : 'Like'} ({likes})</button>
         <button onClick={() => toggle('saves', saved)} className="rounded border px-3 py-1">{saved ? 'Saved' : 'Save'}</button>
+        {me && me === post.author_id && (
+          <button onClick={deletePost} className="rounded border border-red-300 px-3 py-1 text-red-700">Delete post</button>
+        )}
       </div>
 
       <ResourceList items={resources} />
