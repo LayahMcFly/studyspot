@@ -20,16 +20,20 @@ export default function Feed() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [subject, setSubject] = useState('all');
   const [search, setSearch] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let q = supabase
       .from('posts')
-      .select('id,type,subject,title,body,created_at,profiles(username)')
+      .select('id,type,subject,title,body,created_at,profiles!posts_author_id_fkey(username)')
       .order('created_at', { ascending: false })
       .limit(50);
     if (subject !== 'all') q = q.eq('subject', subject);
     if (search.trim()) q = q.ilike('title', `%${search.trim().replace(/[%_]/g, '')}%`);
-    q.then(({ data }) => setPosts((data as unknown as Post[]) ?? []));
+    q.then(({ data, error: err }) => {
+      setError(err ? err.message : '');
+      setPosts((data as unknown as Post[]) ?? []);
+    });
   }, [subject, search]);
 
   return (
@@ -48,6 +52,7 @@ export default function Feed() {
             className={`rounded-full border px-3 py-1 text-sm ${subject === s ? 'bg-indigo-600 text-white' : ''}`}>{s}</button>
         ))}
       </div>
+      {error && <p role="alert" className="text-sm text-red-600">Could not load posts: {error}</p>}
       {posts.map((p) => (
         <Link key={p.id} href={`/post/${p.id}`} className="block">
           <article className="rounded border bg-white p-4 hover:border-indigo-400">
@@ -57,7 +62,7 @@ export default function Feed() {
           </article>
         </Link>
       ))}
-      {posts.length === 0 && <p className="text-stone-500">No posts yet. Be the first!</p>}
+      {posts.length === 0 && !error && <p className="text-stone-500">No posts yet. Be the first!</p>}
     </div>
   );
 }

@@ -24,9 +24,9 @@ export default function PostPage() {
     const { data: u } = await supabase.auth.getUser();
     const uid = u.user?.id ?? null;
     setMe(uid);
-    const p = await supabase.from('posts').select('id,author_id,type,subject,title,body,profiles(username)').eq('id', id).single();
+    const p = await supabase.from('posts').select('id,author_id,type,subject,title,body,profiles!posts_author_id_fkey(username)').eq('id', id).single();
     setPost(p.data as unknown as Post);
-    const a = await supabase.from('answers').select('id,author_id,body,is_accepted,profiles(username)').eq('post_id', id).order('created_at');
+    const a = await supabase.from('answers').select('id,author_id,body,is_accepted,profiles!answers_author_id_fkey(username)').eq('post_id', id).order('created_at');
     setAnswers((a.data as unknown as Answer[]) ?? []);
     const r = await supabase.from('resources').select('id,kind,title,url,storage_path').eq('post_id', id).order('created_at');
     setResources((r.data as ResourceRow[]) ?? []);
