@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase/client';
+import { previewText } from '@/lib/tokens';
 
 interface Post {
   id: string;
@@ -80,7 +81,7 @@ export default function Feed() {
           <article className="rounded border bg-white p-4 hover:border-indigo-400">
             <p className="text-xs uppercase text-stone-500">{p.type} - {p.subject} - @{p.profiles?.username ?? 'unknown'}</p>
             <h2 className="text-lg font-semibold">{p.title}</h2>
-            <p className="line-clamp-3 whitespace-pre-wrap text-stone-700">{p.body}</p>
+            <p className="line-clamp-3 whitespace-pre-wrap text-stone-700">{previewText(p.body)}</p>
           </article>
         </Link>
       ))}

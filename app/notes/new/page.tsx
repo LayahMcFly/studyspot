@@ -5,19 +5,34 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import MathText from '@/components/MathText';
+import GraphView from '@/components/GraphView';
+import PeriodicTable from '@/components/PeriodicTable';
+import ElementCard from '@/components/ElementCard';
 
 const SUBJECTS = ['math', 'science', 'english', 'history', 'cs', 'languages', 'other'];
 
 const SNIPPETS: { label: string; text: string; cursorBack: number }[] = [
-  { label: 'x²', text: '$x^2$', cursorBack: 0 },
+  { label: 'x\u00b2', text: '$x^2$', cursorBack: 0 },
   { label: 'Fraction', text: '$\\frac{a}{b}$', cursorBack: 0 },
-  { label: '√', text: '$\\sqrt{x}$', cursorBack: 0 },
-  { label: 'π', text: '$\\pi$', cursorBack: 0 },
-  { label: 'Σ Sum', text: '$\\sum_{i=1}^{n} i$', cursorBack: 0 },
-  { label: '∫ Integral', text: '$\\int_{0}^{1} x\\,dx$', cursorBack: 0 },
-  { label: 'H₂O', text: '$\\mathrm{H_2O}$', cursorBack: 0 },
+  { label: '\u221a', text: '$\\sqrt{x}$', cursorBack: 0 },
+  { label: '\u03c0', text: '$\\pi$', cursorBack: 0 },
+  { label: '\u03a3 Sum', text: '$\\sum_{i=1}^{n} i$', cursorBack: 0 },
+  { label: '\u222b Integral', text: '$\\int_{0}^{1} x\\,dx$', cursorBack: 0 },
+  { label: 'H\u2082O', text: '$\\mathrm{H_2O}$', cursorBack: 0 },
   { label: 'Reaction', text: '$\\mathrm{2H_2 + O_2 \\rightarrow 2H_2O}$', cursorBack: 0 },
   { label: 'Big equation', text: '$$ $$', cursorBack: 3 },
+];
+
+const EXAMPLES: { label: string; expr: string; xmin: string; xmax: string }[] = [
+  { label: 'Line', expr: 'y = 2x + 1', xmin: '-5', xmax: '5' },
+  { label: 'Parabola', expr: 'y = x^2 - 4', xmin: '-5', xmax: '5' },
+  { label: 'Cubic', expr: 'y = x^3 - 3x', xmin: '-3', xmax: '3' },
+  { label: 'Sine and cosine', expr: 'y = sin(x); y = cos(x)', xmin: '-6.3', xmax: '6.3' },
+  { label: 'Absolute value', expr: 'y = abs(x)', xmin: '-5', xmax: '5' },
+  { label: 'Square root', expr: 'y = sqrt(x)', xmin: '0', xmax: '16' },
+  { label: 'Exponential', expr: 'y = e^x', xmin: '-3', xmax: '3' },
+  { label: 'Reciprocal', expr: 'y = 1/x', xmin: '-5', xmax: '5' },
+  { label: 'Logarithm', expr: 'y = ln(x)', xmin: '0.1', xmax: '10' },
 ];
 
 export default function NewPost() {
@@ -26,16 +41,24 @@ export default function NewPost() {
   const [subject, setSubject] = useState('math');
   const [body, setBody] = useState('');
   const [eqTools, setEqTools] = useState(false);
+  const [graphTool, setGraphTool] = useState(false);
+  const [tableTool, setTableTool] = useState(false);
+  const [expr, setExpr] = useState('y = x^2');
+  const [xmin, setXmin] = useState('-5');
+  const [xmax, setXmax] = useState('5');
+  const [picked, setPicked] = useState('');
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   const showTools = subject === 'math' || subject === 'science';
+  const isScience = subject === 'science';
+  const anyTool = showTools && (eqTools || graphTool || (isScience && tableTool));
+  const graphSpec = `${expr.replace(/[\]\n]/g, '')}|${xmin},${xmax}`;
 
-  function insert(text: string, cursorBack: number) {
+  function insert(text: string, cursorBack = 0) {
     const el = bodyRef.current;
     const start = el?.selectionStart ?? body.length;
     const end = el?.selectionEnd ?? body.length;
-    const next = body.slice(0, start) + text + body.slice(end);
-    setBody(next);
+    setBody(body.slice(0, start) + text + body.slice(end));
     const pos = start + text.length - cursorBack;
     requestAnimationFrame(() => {
       el?.focus();
@@ -84,21 +107,11 @@ export default function NewPost() {
 
       {showTools && (
         <fieldset className="space-y-3 rounded border bg-white p-3">
-          <legend className="px-1 text-sm font-semibold">{subject === 'math' ? 'Math' : 'Science'} tools</legend>
+          <legend className="px-1 text-sm font-semibold">{isScience ? 'Science' : 'Math'} tools</legend>
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input type="checkbox" role="switch" checked={eqTools} onChange={(e) => setEqTools(e.target.checked)} />
-            Equation helper and live preview
+            Equation helper
           </label>
-          <label className="flex items-center gap-2 text-sm text-stone-400">
-            <input type="checkbox" role="switch" disabled />
-            Graph (coming soon)
-          </label>
-          {subject === 'science' && (
-            <label className="flex items-center gap-2 text-sm text-stone-400">
-              <input type="checkbox" role="switch" disabled />
-              Periodic table (coming soon)
-            </label>
-          )}
           {eqTools && (
             <div className="flex flex-wrap gap-2">
               {SNIPPETS.map((s) => (
@@ -106,12 +119,55 @@ export default function NewPost() {
               ))}
             </div>
           )}
+
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" role="switch" checked={graphTool} onChange={(e) => setGraphTool(e.target.checked)} />
+            Graph
+          </label>
+          {graphTool && (
+            <div className="space-y-2 rounded border bg-stone-50 p-3">
+              <p className="text-xs text-stone-600">Pick an example or type your own. Use x, + - * / ^, brackets, pi, e, and sin, cos, tan, sqrt, abs, ln, log, exp. Separate up to 4 equations with a semicolon.</p>
+              <div className="flex flex-wrap gap-2">
+                {EXAMPLES.map((x) => (
+                  <button type="button" key={x.label} onClick={() => { setExpr(x.expr); setXmin(x.xmin); setXmax(x.xmax); }} className="rounded border bg-white px-2 py-1 text-sm hover:border-indigo-400">{x.label}</button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <input aria-label="Equation" value={expr} onChange={(e) => setExpr(e.target.value)} maxLength={150} className="min-w-0 flex-1 rounded border p-2" />
+                <label>x from <input aria-label="x minimum" value={xmin} onChange={(e) => setXmin(e.target.value)} className="w-16 rounded border p-1" /></label>
+                <label>to <input aria-label="x maximum" value={xmax} onChange={(e) => setXmax(e.target.value)} className="w-16 rounded border p-1" /></label>
+              </div>
+              <GraphView spec={graphSpec} />
+              <button type="button" onClick={() => insert(`\n[[graph:${graphSpec}]]\n`)} className="rounded-lg bg-indigo-600 px-3 py-1 text-sm text-white">Add this graph to my post</button>
+            </div>
+          )}
+
+          {isScience && (
+            <>
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input type="checkbox" role="switch" checked={tableTool} onChange={(e) => setTableTool(e.target.checked)} />
+                Periodic table
+              </label>
+              {tableTool && (
+                <div className="space-y-2 rounded border bg-stone-50 p-3">
+                  <p className="text-xs text-stone-600">Tap an element to see it, then add its card to your post.</p>
+                  <PeriodicTable selected={picked} onPick={setPicked} />
+                  {picked && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <ElementCard symbol={picked} />
+                      <button type="button" onClick={() => insert(`[[element:${picked}]]`)} className="rounded-lg bg-indigo-600 px-3 py-1 text-sm text-white">Add {picked} to my post</button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </fieldset>
       )}
 
       <textarea ref={bodyRef} name="body" rows={10} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your note or question..." className="w-full rounded border p-2" />
 
-      {showTools && eqTools && (
+      {anyTool && (
         <div className="rounded border bg-stone-50 p-3">
           <p className="mb-1 text-xs uppercase text-stone-500">Preview</p>
           <p className="whitespace-pre-wrap">{body.trim() ? <MathText text={body} /> : <span className="text-stone-400">Your post will show here as you type.</span>}</p>
