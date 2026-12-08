@@ -16,8 +16,23 @@ interface Post {
 
 const SUBJECTS = ['all', 'math', 'science', 'english', 'history', 'cs', 'languages', 'other'];
 
+const SECTIONS = [
+  { key: 'all', label: 'All' },
+  { key: 'note', label: 'Notes' },
+  { key: 'resource', label: 'Resources' },
+  { key: 'question', label: 'Questions' },
+];
+
+const EMPTY: Record<string, string> = {
+  all: 'No posts yet. Be the first!',
+  note: 'No notes here yet. Share one!',
+  resource: 'No resources here yet. Share a helpful one!',
+  question: 'No questions here yet. Ask one!',
+};
+
 export default function Feed() {
   const [posts, setPosts] = useState<Post[]>([]);
+  const [section, setSection] = useState('all');
   const [subject, setSubject] = useState('all');
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
@@ -28,13 +43,14 @@ export default function Feed() {
       .select('id,type,subject,title,body,created_at,profiles!posts_author_id_fkey(username)')
       .order('created_at', { ascending: false })
       .limit(50);
+    if (section !== 'all') q = q.eq('type', section);
     if (subject !== 'all') q = q.eq('subject', subject);
     if (search.trim()) q = q.ilike('title', `%${search.trim().replace(/[%_]/g, '')}%`);
     q.then(({ data, error: err }) => {
       setError(err ? err.message : '');
       setPosts((data as unknown as Post[]) ?? []);
     });
-  }, [subject, search]);
+  }, [section, subject, search]);
 
   return (
     <div className="space-y-4">
@@ -44,6 +60,12 @@ export default function Feed() {
           <Link href="/messages" className="rounded-lg border px-4 py-2">Chat</Link>
           <Link href="/notes/new" className="rounded-lg bg-indigo-600 px-4 py-2 text-white">New post</Link>
         </div>
+      </div>
+      <div role="tablist" aria-label="Sections" className="flex gap-1 border-b">
+        {SECTIONS.map((s) => (
+          <button key={s.key} role="tab" aria-selected={section === s.key} onClick={() => setSection(s.key)}
+            className={`px-4 py-2 text-sm font-medium ${section === s.key ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-stone-600'}`}>{s.label}</button>
+        ))}
       </div>
       <input aria-label="Search" placeholder="Search titles" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded border p-2" />
       <div className="flex flex-wrap gap-2">
@@ -62,7 +84,7 @@ export default function Feed() {
           </article>
         </Link>
       ))}
-      {posts.length === 0 && !error && <p className="text-stone-500">No posts yet. Be the first!</p>}
+      {posts.length === 0 && !error && <p className="text-stone-500">{EMPTY[section]}</p>}
     </div>
   );
 }
