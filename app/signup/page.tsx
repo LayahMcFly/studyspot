@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { isAllowedAge } from '@/lib/age';
 
 export default function SignUp() {
+  const router = useRouter();
   const [msg, setMsg] = useState('');
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -16,16 +18,22 @@ export default function SignUp() {
       setMsg('StudySpot is for students ages 13 to 19.');
       return;
     }
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: String(f.get('email')),
       password: String(f.get('password')),
       options: { data: { username: String(f.get('username')), birthdate } },
     });
-    setMsg(
-      error
-        ? error.message
-        : 'Request sent. If this email is new, your account is ready and you can log in. If you already have an account with this email, use Log in instead.'
-    );
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    if (data.session) {
+      setMsg('Account created! Taking you to your feed...');
+      router.push('/feed');
+      router.refresh();
+      return;
+    }
+    setMsg('Request sent. If this email is new, your account is ready and you can log in. If you already have an account with this email, use Log in instead.');
   }
 
   return (

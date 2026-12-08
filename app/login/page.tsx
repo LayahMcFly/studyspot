@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 
 export default function LogIn() {
+  const router = useRouter();
   const [msg, setMsg] = useState('');
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -14,7 +16,13 @@ export default function LogIn() {
       email: String(f.get('email')),
       password: String(f.get('password')),
     });
-    setMsg(error ? error.message : 'Logged in!');
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setMsg('Logged in! Taking you to your feed...');
+    router.push('/feed');
+    router.refresh();
   }
 
   return (
