@@ -33,6 +33,8 @@ export default function PostPage() {
   const [msg, setMsg] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [answerToDelete, setAnswerToDelete] = useState<string | null>(null);
+  const [deletingAnswer, setDeletingAnswer] = useState(false);
 
   const load = useCallback(async () => {
     const { data: u } = await supabase.auth.getUser();
@@ -42,7 +44,7 @@ export default function PostPage() {
     setPost(p.data as unknown as Post);
     const a = await supabase.from('answers').select('id,author_id,body,is_accepted,accepted_at,profiles!answers_author_id_fkey(username)').eq('post_id', id).order('created_at');
     setAnswers((a.data as unknown as Answer[]) ?? []);
-    const r = await supabase.from('resources').select('id,kind,title,url,storage_path').eq('post_id', id).order('created_at');
+    const r = await supabase.from('resources').select('id,kind,title,url,storage_path,owner_id').eq('post_id', id).order('created_at');
     setResources((r.data as ResourceRow[]) ?? []);
     const l = await supabase.from('post_likes').select('user_id').eq('post_id', id);
     setLikes(l.data?.length ?? 0);
@@ -100,8 +102,20 @@ export default function PostPage() {
     router.refresh();
   }
 
+  async function deleteAnswer() {
+    if (!answerToDelete) return;
+    setDeletingAnswer(true);
+    setMsg('');
+    const { error } = await supabase.from('answers').delete().eq('id', answerToDelete);
+    setDeletingAnswer(false);
+    setAnswerToDelete(null);
+    if (error) setMsg(`Could not delete: ${error.message}`);
+    load();
+  }
+
   if (!post) return <p>Loading...</p>;
   const isQuestion = post.type === 'question';
+  const noun = isQuestion ? 'answer' : 'comment';
 
   return (
     <div className="space-y-5">
@@ -131,7 +145,18 @@ export default function PostPage() {
         onNo={() => setConfirmOpen(false)}
       />
 
-      <ResourceList items={resources} />
+      <ConfirmDialog
+        open={answerToDelete !== null}
+        title={`Delete this ${noun}?`}
+        message="It will be removed for everyone. It cannot be undone."
+        yesLabel="Yes, delete"
+        noLabel="No"
+        busy={deletingAnswer}
+        onYes={deleteAnswer}
+        onNo={() => setAnswerToDelete(null)}
+      />
+
+      <ResourceList items={resources} userId={me} onDeleted={load} />
       {me && me === post.author_id && <ResourceAttach postId={post.id} userId={me} onAdded={load} />}
 
       <section className="space-y-3">
@@ -142,8 +167,11 @@ export default function PostPage() {
             <div key={a.id} className={`rounded border bg-white p-3 ${a.is_accepted ? 'border-green-500' : ''}`}>
               <p className="text-xs text-stone-500">@{a.profiles?.username ?? 'unknown'} {a.is_accepted && '· Accepted answer'}</p>
               <p className="whitespace-pre-wrap"><MathText text={a.body} /></p>
+              {me === a.author_id && (
+                <button onClick={() => setAnswerToDelete(a.id)} className="mt-2 text-sm text-red-700 underline">Delete my {noun}</button>
+              )}
               {isQuestion && me === post.author_id && !a.is_accepted && (
-                <button onClick={() => accept(a.id)} className="mt-2 text-sm text-green-700 underline">Accept this answer</button>
+                <button onClick={() => accept(a.id)} className="mt-2 block text-sm text-green-700 underline">Accept this answer</button>
               )}
               {isQuestion && me === post.author_id && a.is_accepted && (
                 left > 0 ? (
