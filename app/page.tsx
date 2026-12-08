@@ -1,6 +1,23 @@
+'use client';
+
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase/client';
 
 export default function Home() {
+  const router = useRouter();
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) router.replace('/feed');
+      else setChecked(true);
+    });
+  }, [router]);
+
+  if (!checked) return <p className="pt-16 text-center text-stone-500">Loading...</p>;
+
   return (
     <section className="space-y-6 pt-16 text-center">
       <h1 className="text-4xl font-bold">StudySpot</h1>
