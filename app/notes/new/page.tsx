@@ -41,11 +41,13 @@ export default function NewPost() {
       <select name="subject" aria-label="Subject" className="ml-2 rounded border p-2">
         {SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}
       </select>
-      <select name="visibility" aria-label="Visibility" className="ml-2 rounded border p-2">
-        <option value="public">Public</option>
-        <option value="school">School</option>
-        <option value="private">Private</option>
-      </select>
+      <label className="ml-2 inline-block text-sm">Who can see this?
+        <select name="visibility" aria-label="Who can see this" className="ml-2 rounded border p-2">
+          <option value="public">Everyone on StudySpot</option>
+          <option value="private">Only me</option>
+        </select>
+      </label>
+      <p className="text-xs text-gray-500">Everyone: shows in the feed for all StudySpot members. Only me: just you can see it. Sharing with just your school is coming later.</p>
       <input name="title" required minLength={3} maxLength={140} placeholder="Title" className="w-full rounded border p-2" />
       <textarea name="body" rows={10} maxLength={20000} placeholder="Write your note or question..." className="w-full rounded border p-2" />
       <div className="flex items-center gap-3">
