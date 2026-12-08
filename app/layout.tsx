@@ -7,7 +7,7 @@ export const metadata = {
   description: 'Learn together. Share notes, ask questions, and tutor each other.',
 };
 
-const APP_VERSION = '0.4.6';
+const APP_VERSION = '0.4.7';
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const commit = (process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7);

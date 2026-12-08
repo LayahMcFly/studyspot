@@ -7,7 +7,15 @@ import ResourceAttach from '@/components/ResourceAttach';
 import ResourceList, { ResourceRow } from '@/components/ResourceList';
 
 interface Post { id: string; author_id: string; type: string; subject: string; title: string; body: string; profiles: { username: string } | null }
-interface Answer { id: string; author_id: string; body: string; is_accepted: boolean; profiles: { username: string } | null }
+interface Answer { id: string; author_id: string; body: string; is_accepted: boolean; accepted_at: string | null; profiles: { username: string } | null }
+
+const UNDO_DAYS = 7;
+
+function daysLeft(acceptedAt: string | null): number {
+  if (!acceptedAt) return 0;
+  const ms = new Date(acceptedAt).getTime() + UNDO_DAYS * 86400000 - Date.now();
+  return Math.max(0, Math.ceil(ms / 86400000));
+}
 
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
@@ -26,7 +34,7 @@ export default function PostPage() {
     setMe(uid);
     const p = await supabase.from('posts').select('id,author_id,type,subject,title,body,profiles!posts_author_id_fkey(username)').eq('id', id).single();
     setPost(p.data as unknown as Post);
-    const a = await supabase.from('answers').select('id,author_id,body,is_accepted,profiles!answers_author_id_fkey(username)').eq('post_id', id).order('created_at');
+    const a = await supabase.from('answers').select('id,author_id,body,is_accepted,accepted_at,profiles!answers_author_id_fkey(username)').eq('post_id', id).order('created_at');
     setAnswers((a.data as unknown as Answer[]) ?? []);
     const r = await supabase.from('resources').select('id,kind,title,url,storage_path').eq('post_id', id).order('created_at');
     setResources((r.data as ResourceRow[]) ?? []);
@@ -62,7 +70,15 @@ export default function PostPage() {
   }
 
   async function accept(answerId: string) {
+    setMsg('');
     const { error } = await supabase.rpc('accept_answer', { answer_id: answerId });
+    if (error) setMsg(error.message);
+    load();
+  }
+
+  async function undoAccept(answerId: string) {
+    setMsg('');
+    const { error } = await supabase.rpc('unaccept_answer', { answer_id: answerId });
     if (error) setMsg(error.message);
     load();
   }
@@ -88,15 +104,28 @@ export default function PostPage() {
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">{isQuestion ? 'Answers' : 'Comments'} ({answers.length})</h2>
-        {answers.map((a) => (
-          <div key={a.id} className={`rounded border bg-white p-3 ${a.is_accepted ? 'border-green-500' : ''}`}>
-            <p className="text-xs text-stone-500">@{a.profiles?.username ?? 'unknown'} {a.is_accepted && '· Accepted answer'}</p>
-            <p className="whitespace-pre-wrap">{a.body}</p>
-            {isQuestion && me === post.author_id && !a.is_accepted && (
-              <button onClick={() => accept(a.id)} className="mt-2 text-sm text-green-700 underline">Accept this answer</button>
-            )}
-          </div>
-        ))}
+        {answers.map((a) => {
+          const left = daysLeft(a.accepted_at);
+          return (
+            <div key={a.id} className={`rounded border bg-white p-3 ${a.is_accepted ? 'border-green-500' : ''}`}>
+              <p className="text-xs text-stone-500">@{a.profiles?.username ?? 'unknown'} {a.is_accepted && '· Accepted answer'}</p>
+              <p className="whitespace-pre-wrap">{a.body}</p>
+              {isQuestion && me === post.author_id && !a.is_accepted && (
+                <button onClick={() => accept(a.id)} className="mt-2 text-sm text-green-700 underline">Accept this answer</button>
+              )}
+              {isQuestion && me === post.author_id && a.is_accepted && (
+                left > 0 ? (
+                  <p className="mt-2 text-sm text-stone-600">
+                    You can undo this for {left} more {left === 1 ? 'day' : 'days'}.{' '}
+                    <button onClick={() => undoAccept(a.id)} className="text-red-700 underline">Undo accepted answer</button>
+                  </p>
+                ) : (
+                  <p className="mt-2 text-sm text-stone-500">This answer is locked in (the 7-day undo window has ended).</p>
+                )
+              )}
+            </div>
+          );
+        })}
         <form onSubmit={reply} className="space-y-2">
           <textarea name="body" rows={3} maxLength={10000} required placeholder={isQuestion ? 'Write an answer...' : 'Write a comment...'} className="w-full rounded border p-2" />
           <button className="rounded-lg bg-indigo-600 px-4 py-2 text-white">{isQuestion ? 'Post answer' : 'Post comment'}</button>
