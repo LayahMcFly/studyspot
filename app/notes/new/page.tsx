@@ -86,7 +86,6 @@ export default function NewPost() {
 
   const showTools = subject === 'math' || subject === 'science';
   const isScience = subject === 'science';
-  const anyTool = showTools && (eqTools || graphTool || dataTool || planeTool || (isScience && tableTool));
   const graphSpec = `${expr.replace(/[\]\n]/g, '')}|${xmin},${xmax}`;
   const dataSpec = `${chartType}|${clean(xLabel)}|${clean(yLabel)}|${rows
     .filter((r) => r.x.trim() !== '' && r.y.trim() !== '')
@@ -308,14 +307,12 @@ export default function NewPost() {
         </fieldset>
       )}
 
-      <textarea ref={bodyRef} name="body" rows={10} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your note or question..." className="w-full rounded border p-2" />
+      <textarea ref={bodyRef} name="body" rows={10} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your note or question... Tip: # Heading, - list item, **bold**, *italic*" className="w-full rounded border p-2" />
 
-      {anyTool && (
-        <div className="rounded border bg-stone-50 p-3">
-          <p className="mb-1 text-xs uppercase text-stone-500">Preview</p>
-          <p className="whitespace-pre-wrap">{body.trim() ? <MathText text={body} /> : <span className="text-stone-400">Your post will show here as you type.</span>}</p>
-        </div>
-      )}
+      <div className="rounded border bg-stone-50 p-3">
+        <p className="mb-1 text-xs uppercase text-stone-500">Preview</p>
+        <p>{body.trim() ? <MathText text={body} /> : <span className="text-stone-400">Your post will show here as you type.</span>}</p>
+      </div>
 
       <div className="flex items-center gap-3">
         <button className="rounded-lg bg-indigo-600 px-4 py-2 text-white">Post</button>
