@@ -2,8 +2,9 @@ import { Fragment } from 'react';
 import katex from 'katex';
 import GraphView from '@/components/GraphView';
 import ElementCard from '@/components/ElementCard';
+import DataChart from '@/components/DataChart';
 
-const TOKEN = /(\[\[(?:graph|element):[^\]\n]{1,300}\]\])/g;
+const TOKEN = /(\[\[(?:graph|element|data):[^\]\n]{1,1500}\]\])/g;
 const SPLIT = /(\$\$[\s\S]+?\$\$|\$[^\s$](?:[^$\n]*?[^\s$])?\$(?!\d))/g;
 
 function render(src: string, displayMode: boolean): string {
@@ -31,9 +32,11 @@ export default function MathText({ text }: { text: string }) {
     <>
       {parts.map((p, i) => {
         if (i % 2 === 0) return <MathPart key={i} text={p} />;
-        const m = /^\[\[(graph|element):([\s\S]*)\]\]$/.exec(p);
+        const m = /^\[\[(graph|element|data):([\s\S]*)\]\]$/.exec(p);
         if (!m) return <Fragment key={i}>{p}</Fragment>;
-        return m[1] === 'graph' ? <GraphView key={i} spec={m[2]} /> : <ElementCard key={i} symbol={m[2]} />;
+        if (m[1] === 'graph') return <GraphView key={i} spec={m[2]} />;
+        if (m[1] === 'data') return <DataChart key={i} spec={m[2]} />;
+        return <ElementCard key={i} symbol={m[2]} />;
       })}
     </>
   );
