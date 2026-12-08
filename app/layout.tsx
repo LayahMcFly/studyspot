@@ -6,11 +6,17 @@ export const metadata = {
   description: 'Learn together. Share notes, ask questions, and tutor each other.',
 };
 
+const APP_VERSION = '0.4.0';
+
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const commit = (process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7);
   return (
     <html lang="en">
       <body>
         <main className="mx-auto max-w-3xl p-6">{children}</main>
+        <footer className="mx-auto max-w-3xl px-6 pb-6 text-center text-xs text-gray-500">
+          StudySpot v{APP_VERSION} &middot; build {commit}
+        </footer>
       </body>
     </html>
   );
