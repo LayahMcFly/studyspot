@@ -6,6 +6,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import ResourceAttach from '@/components/ResourceAttach';
 import ResourceList, { ResourceRow } from '@/components/ResourceList';
+import MathText from '@/components/MathText';
+import ConfirmDialog from '@/components/ConfirmDialog';
 
 interface Post { id: string; author_id: string; type: string; subject: string; title: string; body: string; profiles: { username: string } | null }
 interface Answer { id: string; author_id: string; body: string; is_accepted: boolean; accepted_at: string | null; profiles: { username: string } | null }
@@ -29,6 +31,8 @@ export default function PostPage() {
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [msg, setMsg] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     const { data: u } = await supabase.auth.getUser();
@@ -86,9 +90,11 @@ export default function PostPage() {
   }
 
   async function deletePost() {
-    if (!window.confirm('Delete this post? This also removes its answers, comments and attachments, and cannot be undone.')) return;
+    setDeleting(true);
     setMsg('');
     const { error } = await supabase.from('posts').delete().eq('id', id);
+    setDeleting(false);
+    setConfirmOpen(false);
     if (error) return setMsg(`Could not delete: ${error.message}`);
     router.push('/feed');
     router.refresh();
@@ -103,16 +109,27 @@ export default function PostPage() {
       <header>
         <p className="text-xs uppercase text-stone-500">{post.type} · {post.subject} · @{post.profiles?.username ?? 'unknown'}</p>
         <h1 className="text-2xl font-bold">{post.title}</h1>
-        <p className="mt-2 whitespace-pre-wrap">{post.body}</p>
+        <p className="mt-2 whitespace-pre-wrap"><MathText text={post.body} /></p>
       </header>
 
       <div className="flex flex-wrap gap-2">
         <button onClick={() => toggle('post_likes', liked)} className="rounded border px-3 py-1">{liked ? 'Unlike' : 'Like'} ({likes})</button>
         <button onClick={() => toggle('saves', saved)} className="rounded border px-3 py-1">{saved ? 'Saved' : 'Save'}</button>
         {me && me === post.author_id && (
-          <button onClick={deletePost} className="rounded border border-red-300 px-3 py-1 text-red-700">Delete post</button>
+          <button onClick={() => setConfirmOpen(true)} className="rounded border border-red-300 px-3 py-1 text-red-700">Delete post</button>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete this post?"
+        message="This also removes its answers, comments and attachments. It cannot be undone."
+        yesLabel="Yes, delete"
+        noLabel="No"
+        busy={deleting}
+        onYes={deletePost}
+        onNo={() => setConfirmOpen(false)}
+      />
 
       <ResourceList items={resources} />
       {me && me === post.author_id && <ResourceAttach postId={post.id} userId={me} onAdded={load} />}
@@ -124,7 +141,7 @@ export default function PostPage() {
           return (
             <div key={a.id} className={`rounded border bg-white p-3 ${a.is_accepted ? 'border-green-500' : ''}`}>
               <p className="text-xs text-stone-500">@{a.profiles?.username ?? 'unknown'} {a.is_accepted && '· Accepted answer'}</p>
-              <p className="whitespace-pre-wrap">{a.body}</p>
+              <p className="whitespace-pre-wrap"><MathText text={a.body} /></p>
               {isQuestion && me === post.author_id && !a.is_accepted && (
                 <button onClick={() => accept(a.id)} className="mt-2 text-sm text-green-700 underline">Accept this answer</button>
               )}
@@ -142,7 +159,7 @@ export default function PostPage() {
           );
         })}
         <form onSubmit={reply} className="space-y-2">
-          <textarea name="body" rows={3} maxLength={10000} required placeholder={isQuestion ? 'Write an answer...' : 'Write a comment...'} className="w-full rounded border p-2" />
+          <textarea name="body" rows={3} maxLength={10000} required placeholder={isQuestion ? 'Write an answer... (math: $x^2$)' : 'Write a comment... (math: $x^2$)'} className="w-full rounded border p-2" />
           <button className="rounded-lg bg-indigo-600 px-4 py-2 text-white">{isQuestion ? 'Post answer' : 'Post comment'}</button>
         </form>
       </section>
